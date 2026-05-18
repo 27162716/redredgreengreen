@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚡ CORTIS KITCH MAP ⚡</title>
+    <style>
+        /* 기본 스타일 초기화 및 키치한 마우스 커서 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" style="font-size:16px"><text y="16">✨</text></svg>'), auto;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            font-family: 'Comic Sans MS', 'Malgun Gothic', sans-serif;
+            background-color: #ffdeeb;
+        }
+
+        /* 화면을 왼쪽과 오른쪽으로 2분할하는 컨테이너 */
+        .container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            padding: 10px; /* 액자 같은 느낌을 주려고 살짝 띄움 */
+            background-color: #baffc9; /* 연두색 키치 배경 */
+        }
+
+        /* 왼쪽: 검색창 및 결과 리스트 영역 (체리 핑크 & 네온 바이브) */
+        .sidebar {
+            width: 360px;
+            height: 100%;
+            padding: 25px;
+            background-color: #ffffff;
+            border: 4px dashed #ff007f; /* 펑키한 점선 테두리 */
+            border-radius: 24px;
+            box-shadow: 8px 8px 0px #ff007f; /* 레트로한 평면 그림자 */
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+            margin-right: 15px;
+        }
+
+        /* 검색창 스타일 (레트로 하이틴 감성) */
+        .search-box {
+            display: flex;
+            margin-bottom: 25px;
+            filter: drop-shadow(4px 4px 0px #00f0ff);
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 3px solid #000;
+            border-radius: 16px 0 0 16px;
+            outline: none;
+            font-size: 14px;
+            font-weight: bold;
+            background-color: #fff;
+        }
+
+        .search-box button {
+            padding: 12px 20px;
+            background-color: #ff007f; 
+            color: white;
+            border: 3px solid #000;
+            border-left: none;
+            border-radius: 0 16px 16px 0;
+            cursor: pointer;
+            font-weight: 900;
+            font-size: 15px;
+            text-transform: uppercase;
+            transition: transform 0.1s;
+        }
+
+        .search-box button:hover {
+            background-color: #00f0ff;
+            color: #000;
+            transform: translate(2px, 2px);
+        }
+
+        /* 검색 결과 리스트 스타일 */
+        .result-list {
+            flex: 1;
+            overflow-y: auto;
+            list-style: none;
+            padding-right: 5px;
+        }
+
+        /* 스크롤바도 핑크색으로 키치하게! */
+        .result-list::-webkit-scrollbar {
+            width: 8px;
+        }
+        .result-list::-webkit-scrollbar-thumb {
+            background: #ff007f;
+            border-radius: 10px;
+        }
+
+        .result-item {
+            padding: 15px;
+            border: 3px solid #000;
+            border-radius: 16px;
+            margin-bottom: 12px;
+            background-color: #ffffba; /* 하이라이터 노란색 */
+            box-shadow: 4px 4px 0px #000;
+            transition: all 0.2s;
+        }
+
+        .result-item:hover {
+            background-color: #ffbfa3;
+            transform: translate(-2px, -2px);
+            box-shadow: 6px 6px 0px #000;
+        }
+
+        .result-item h5 {
+            margin-bottom: 5px;
+            font-size: 16px;
+            color: #000;
+            font-weight: 900;
+        }
+
+        .result-item p {
+            font-size: 12px;
+            color: #333;
+            font-weight: bold;
+        }
+
+        /* 오른쪽: 지도 영역 */
+        .map-area {
+            flex: 1;
+            height: 100%;
+            border: 4px solid #000;
+            border-radius: 24px;
+            box-shadow: 8px 8px 0px #00f0ff;
+            overflow: hidden;
+        }
+
+        /* CORTIS 팝업 (로딩 모달) 하이틴 매거진 스타일 */
+        .cortis-popup-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 0, 127, 0.3); /* 핑크빛 투명 베일 */
+            backdrop-filter: blur(3px);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .cortis-popup-content {
+            background-color: #ffff00; /* 완전 쨍한 노란색 */
+            padding: 40px;
+            border: 5px solid #000;
+            border-radius: 30px;
+            text-align: center;
+            box-shadow: 12px 12px 0px #ff007f;
+            max-width: 450px;
+            word-break: keep-all;
+            position: relative;
+            animation: pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0.7); }
+            100% { transform: scale(1); }
+        }
+
+        .cortis-popup-content p {
+            font-size: 22px;
+            font-weight: 900;
+            color: #000;
+            line-height: 1.5;
+            text-shadow: 2px 2px 0px #fff;
+        }
+
+        /* 별 이모지 마커 스타일 (킹받게 귀여운 바운스) */
+        .star-marker {
+            font-size: 36px;
+            filter: drop-shadow(2px 2px 0px #000);
+            cursor: pointer;
+            animation: bounce 0.6s infinite alternate cubic-bezier(0.455, 0.03, 0.515, 0.955);
+        }
+
+        @keyframes bounce {
+            0% { transform: translateY(0) scale(1); }
+            100% { transform: translateY(-14px) scale(1.1); }
+        }
+    </style>
+
+    <script type="text/javascript" src="//dapi.kakao.com/v2/maps/sdk.js?appkey=6b81e8c8b63eea8d7223d957a49874fd&libraries=services&autoload=false"></script>
+</head>
+<body>
+
+    <div class="container">
+        <div class="sidebar">
+            <div class="search-box">
+                <input type="text" id="keyword" placeholder="어디로 튈까? (예: 홍대)">
+                <button onclick="searchPlaces()">GO!</button>
+            </div>
+            <ul id="placesList" class="result-list"></ul>
+        </div>
+
+        <div id="map" class="map-area"></div>
+    </div>
+
+    <div id="cortisPopup" class="cortis-popup-overlay">
+        <div class="cortis-popup-content">
+            <p>💖 조금만 기다려줘 팔랑귀 팔랑귀 RED RED 기다리기 기다리기 GREEN GREEN 💚</p>
+        </div>
+    </div>
+
+    <script>
+        // 전역 변수 선언
+        let map;
+        let placeSearch;
+        let starOverlays = []; // 별 이모지 마커(CustomOverlay)들을 담을 배열
+        let currentLocationMarker; // 현재 위치 마커 저장 변수
+
+        // 카카오 지도 API가 안전하게 로드된 후 실행되도록 함
+        kakao.maps.load(function () {
+            const mapContainer = document.getElementById('map'); // 지도를 표시할 div
+            const mapOption = {
+                center: new kakao.maps.LatLng(37.566826, 126.9786567), // 위치 권한 거부 시 보여줄 기본 중심 좌표 (서울시청)
+                level: 5 // 지도 확대 레벨
+            };
+
+            // 지도 객체 생성
+            map = new kakao.maps.Map(mapContainer, mapOption);
+            
+            // 장소 검색 서비스 객체 생성
+            placeSearch = new kakao.maps.services.Places();
+
+            // 페이지가 열리면 현재 위치 가져오기 시도
+            getCurrentLocation();
+        });
+
+        // 사용자의 현재 위치를 가져오는 함수
+        function getCurrentLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function (position) {
+                    const lat = position.coords.latitude;  // 위도
+                    const lon = position.coords.longitude; // 경도
+
+                    const locPosition = new kakao.maps.LatLng(lat, lon); // 카카오맵 좌표 객체 생성
+                    
+                    map.setCenter(locPosition); // 지도의 중심을 현재 위치로 이동
+                    
+                    // 현재 위치에 간단한 마커 표시
+                    displayCurrentLocationMarker(locPosition);
+                }, function (error) {
+                    console.error("위치 권한을 획득하지 못했습니다.", error);
+                });
+            }
+        }
+
+        // 현재 위치 마커 표시 함수
+        function displayCurrentLocationMarker(locPosition) {
+            if (currentLocationMarker) {
+                currentLocationMarker.setMap(null);
+            }
+
+            currentLocationMarker = new kakao.maps.Marker({
+                map: map,
+                position: locPosition
+            });
+        }
+
+        // 키워드 검색을 요청하는 함수
+        function searchPlaces() {
+            const keyword = document.getElementById('keyword').value;
+
+            if (!keyword.replace(/^\s+|\s+$/g, '')) {
+                alert('입력창 텅 비었음! 얼른 키워드 써줘! 💥');
+                return;
+            }
+
+            // 검색 전 기존 데이터 완전 초기화
+            clearPreviousSearch();
+
+            // 키치 팝업 표시
+            showCortisPopup();
+
+            // 팝업 감상을 위해 0.9초 딜레이 후 검색 실행
+            setTimeout(function() {
+                placeSearch.keywordSearch(keyword, placesSearchCB);
+            }, 900);
+        }
+
+        // 장소 검색이 완료됐을 때 호출되는 콜백 함수
+        function placesSearchCB(data, status, pagination) {
+            // 결과 나오면 팝업 숨기기
+            hideCortisPopup();
+
+            if (status === kakao.maps.services.Status.OK) {
+                displayPlaces(data);
+            } else if (status === kakao.maps.services.Status.ZERO_RESULT) {
+                alert('앗! 검색 결과가 없어 ㅠ_ㅠ 다시 검색해봐!');
+            } else if (status === kakao.maps.services.Status.ERROR) {
+                alert('에러 발생! 서버가 잠시 아픈가봐.');
+            }
+        }
+
+        // 검색 결과 목록과 별 이모지 마커를 표출하는 함수
+        function displayPlaces(places) {
+            const listEl = document.getElementById('placesList');
+            const bounds = new kakao.maps.LatLngBounds(); 
+
+            for (let i = 0; i < places.length; i++) {
+                const placePosition = new kakao.maps.LatLng(places[i].y, places[i].x);
+                
+                // 별 이모지 커스텀 마커 생성
+                const markerContent = document.createElement('div');
+                markerContent.className = 'star-marker';
+                markerContent.innerHTML = '⭐';
+
+                const starOverlay = new kakao.maps.CustomOverlay({
+                    position: placePosition,
+                    content: markerContent,
+                    yAnchor: 0.8 
+                });
+
+                starOverlay.setMap(map);
+                starOverlays.push(starOverlay);
+
+                bounds.extend(placePosition);
+
+                // 왼쪽 사이드바 아이템 추가
+                const itemEl = document.createElement('li');
+                itemEl.className = 'result-item';
+                itemEl.innerHTML = `
+                    <h5>🎉 ${places[i].place_name}</h5>
+                    <p>📍 ${places[i].road_address_name ? places[i].road_address_name : places[i].address_name}</p>
+                `;
+
+                itemEl.onclick = function () {
+                    map.setCenter(placePosition);
+                    map.setLevel(3); 
+                };
+
+                listEl.appendChild(itemEl);
+            }
+
+            map.setBounds(bounds);
+        }
+
+        // 기존 검색 결과 데이터, 마커, 리스트를 완전히 초기화하는 함수
+        function clearPreviousSearch() {
+            for (let i = 0; i < starOverlays.length; i++) {
+                starOverlays[i].setMap(null);
+            }
+            starOverlays = [];
+
+            const listEl = document.getElementById('placesList');
+            listEl.innerHTML = '';
+        }
+
+        // 팝업 제어 함수
+        function showCortisPopup() {
+            document.getElementById('cortisPopup').style.display = 'flex';
+        }
+
+        function hideCortisPopup() {
+            document.getElementById('cortisPopup').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
